@@ -40,15 +40,38 @@ app.use(cors({
 
 app.use(express.json());
 
-// ─── Multer (memory storage — stream directly to R2) ──────────────────────────
+// ─── Multer ────────────────────────────────────────────────────────────────────
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB max
+  limits: { fileSize: 100 * 1024 * 1024 },
 });
 
-// ─── Health Check ──────────────────────────────────────────────────────────────
+// ─── ROOT / STATUS ─────────────────────────────────────────────────────────────
 app.get('/', (req, res) => {
-  res.json({ status: 'NimbusR2 backend is running ✅' });
+  res.json({
+    status: '🟢 NimbusR2 Cloud Storage API is LIVE',
+    message: '🚀 High-performance Cloudflare R2 backend running smoothly',
+    developer: 'Krishan',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
+});
+
+// ─── HEALTH CHECK ──────────────────────────────────────────────────────────────
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'healthy',
+    service: 'NimbusR2',
+    developer: 'Krishan',
+    message: '💚 All systems operational',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString()
+  });
+});
+
+// ─── PING (UptimeRobot) ────────────────────────────────────────────────────────
+app.get('/ping', (req, res) => {
+  res.status(200).send('🏓 pong | NimbusR2 alive | Developer: Krishan 🚀');
 });
 
 // ─── LIST FILES ────────────────────────────────────────────────────────────────
@@ -68,7 +91,7 @@ app.get('/files', async (req, res) => {
 
       return {
         key: obj.Key,
-        name: obj.Key.split('_').slice(1).join('_') || obj.Key, // strip UUID prefix
+        name: obj.Key.split('_').slice(1).join('_') || obj.Key,
         size: obj.Size,
         lastModified: obj.LastModified,
         previewUrl,
@@ -118,17 +141,17 @@ app.delete('/files/:key', async (req, res) => {
   res.json({ success: true, deleted: key });
 });
 
-// ─── GET PREVIEW / SIGNED URL ─────────────────────────────────────────────────
+// ─── PREVIEW URL ───────────────────────────────────────────────────────────────
 app.get('/preview/:key', async (req, res) => {
   const key = decodeURIComponent(req.params.key);
 
   const command = new GetObjectCommand({ Bucket: BUCKET, Key: key });
-  const url = await getSignedUrl(r2, command, { expiresIn: 3600 }); // 1 hour
+  const url = await getSignedUrl(r2, command, { expiresIn: 3600 });
 
   res.json({ url, expiresIn: 3600 });
 });
 
-// ─── FILE METADATA ─────────────────────────────────────────────────────────────
+// ─── FILE META ─────────────────────────────────────────────────────────────────
 app.get('/files/:key/meta', async (req, res) => {
   const key = decodeURIComponent(req.params.key);
 
@@ -143,7 +166,7 @@ app.get('/files/:key/meta', async (req, res) => {
   });
 });
 
-// ─── Start Server ──────────────────────────────────────────────────────────────
+// ─── START SERVER ──────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`🚀 NimbusR2 backend running on port ${PORT}`);
+  console.log(`🚀 NimbusR2 backend running on port ${PORT} | Developer: Krishan`);
 });
